@@ -1,0 +1,18 @@
+{
+  "title": "Default — green nose / blue body, mirror-matched",
+  "auto_mirror": true,
+  "show_letters": true,
+  "quadrants": {
+    "C": { "type": "pattern", "pattern": "waves",     "colors": ["#ecf5dd", "#c4dd86", "#7aa830"] },
+    "B": { "type": "pattern", "pattern": "triangles", "colors": ["#e3f6ee", "#8fdcc1", "#16b582"] },
+    "A": { "type": "pattern", "pattern": "chevron",   "colors": ["#e8f4e0", "#aedd8e", "#54a83a"] },
+    "D": { "type": "pattern", "pattern": "waves",     "colors": ["#ecf5dd", "#c4dd86", "#7aa830"] },
+
+    "L": { "type": "pattern", "pattern": "scales",    "colors": ["#e6e4fb", "#ada3ec", "#5a4ad0"] },
+    "K": { "type": "pattern", "pattern": "dots",      "colors": ["#e1ebfc", "#9bb8f1", "#2f6bdc"] },
+    "M": { "type": "pattern", "pattern": "diamonds",  "colors": ["#def0fb", "#8cc6ee", "#1f8ecc"] },
+
+    "H": { "type": "pattern", "pattern": "chevron",   "colors": ["#e8f4e0", "#aedd8e", "#54a83a"] },
+    "G": { "type": "pattern", "pattern": "stripes",   "colors": ["#e3f6ee", "#8fdcc1", "#16b582"] }
+  }
+}

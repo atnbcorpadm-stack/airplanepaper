@@ -1,0 +1,25 @@
+{
+  "title": "Portugal",
+  "auto_mirror": false,
+  "show_letters": false,
+  "quadrants": {
+    "D": { "type": "solid", "color": "#006600" },
+    "E": { "type": "solid", "color": "#006600" },
+    "F": { "type": "solid", "color": "#006600" },
+    "K": { "type": "solid", "color": "#006600" },
+    "L": { "type": "solid", "color": "#006600" },
+    "G": { "type": "solid", "color": "#006600" },
+    "H": { "type": "solid", "color": "#006600" },
+
+    "C": { "type": "solid", "color": "#da291c" },
+    "B": { "type": "solid", "color": "#da291c" },
+    "A": { "type": "solid", "color": "#da291c" },
+    "P": { "type": "solid", "color": "#da291c" },
+    "O": { "type": "solid", "color": "#da291c" },
+    "J": { "type": "solid", "color": "#da291c" },
+    "I": { "type": "solid", "color": "#da291c" },
+
+    "M": { "type": "solid", "color": "#ffcc00" },
+    "N": { "type": "solid", "color": "#ffcc00" }
+  }
+}

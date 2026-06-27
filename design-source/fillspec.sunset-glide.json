@@ -1,0 +1,15 @@
+{
+  "title": "Sunset Glide",
+  "auto_mirror": true,
+  "show_letters": false,
+  "quadrants": {
+    "L": { "type": "gradient", "colors": ["#3a1c71", "#ff5e62"], "angle": 90 },
+    "K": { "type": "solid", "color": "#ffc15e" },
+    "M": { "type": "solid", "color": "#ff2d95" },
+    "C": { "type": "solid", "color": "#ff5e62" },
+    "B": { "type": "solid", "color": "#3a1c71" },
+    "A": { "type": "solid", "color": "#ffc15e" },
+    "H": { "type": "gradient", "colors": ["#ff5e62", "#ffc15e"], "angle": 90 },
+    "G": { "type": "solid", "color": "#3a1c71" }
+  }
+}

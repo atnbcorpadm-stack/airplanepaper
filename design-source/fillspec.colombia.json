@@ -1,0 +1,15 @@
+{
+  "title": "Colombia",
+  "auto_mirror": true,
+  "show_letters": false,
+  "quadrants": {
+    "C": { "type": "solid", "color": "#fcd116" },
+    "B": { "type": "solid", "color": "#fcd116" },
+    "A": { "type": "solid", "color": "#fcd116" },
+    "L": { "type": "gradient", "colors": ["#fcd116", "#ce1126"], "angle": 90 },
+    "K": { "type": "solid", "color": "#003893" },
+    "M": { "type": "solid", "color": "#ce1126" },
+    "H": { "type": "gradient", "colors": ["#fcd116", "#ce1126"], "angle": 90 },
+    "G": { "type": "solid", "color": "#003893" }
+  }
+}

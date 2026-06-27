@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Paper Airplane — Quadrant Pattern Studio</title>
+<style>
+  :root{ --ink:#1b1f24; --muted:#6b7480; --line:#e3e7ec; --bg:#f6f8fa; }
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+  header{padding:14px 22px;border-bottom:1px solid var(--line);background:#fff;position:sticky;top:0;z-index:10;
+         display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  h1{margin:0;font-size:17px}
+  header p{margin:0;color:var(--muted);font-size:12.5px;flex:1 1 280px}
+  .btns{display:flex;gap:8px;flex-wrap:wrap}
+  button{font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 13px;cursor:pointer}
+  button:hover{background:var(--bg)}
+  button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  button.primary:hover{background:#000}
+  .stage{padding:24px;display:flex;gap:30px;flex-wrap:wrap;justify-content:center}
+  .sheet{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+  .sheet h3{margin:0 0 8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:center}
+  svg.sheetsvg{display:block;width:380px;height:auto;background:#fff;border-radius:6px}
+  .lbl{font:bold 22px system-ui;fill:#11171d;text-anchor:middle;dominant-baseline:middle;
+       paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
+  .edge{fill:none;stroke:#11171d;stroke-width:2.2}
+  .guide{stroke:#aab1bb;stroke-width:1.2;stroke-dasharray:6 6;fill:none}
+
+  /* print: one half per page, letter */
+  @media print{
+    @page{ size:letter portrait; margin:0 }
+    header,.noprint{display:none !important}
+    body{background:#fff}
+    .stage{display:block;padding:0}
+    .sheet{border:0;box-shadow:none;border-radius:0;padding:0;
+           width:8.5in;height:11in;page-break-after:always;
+           display:flex;flex-direction:column;align-items:center;justify-content:center}
+    .sheet h3{margin:0 0 .2in;font-size:10px}
+    svg.sheetsvg{width:7.4in}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Quadrant Pattern Studio <span style="color:var(--muted);font-weight:400;font-size:13px">v0</span></h1>
+  <p>Each lettered panel A–P filled with a cool pattern · green-face vs blue-face palettes · mirror pairs match.</p>
+  <div class="btns noprint">
+    <button onclick="shuffle()">↻ Shuffle</button>
+    <button class="primary" onclick="window.print()">⤓ Save as PDF</button>
+  </div>
+</header>
+
+<div class="stage">
+  <div class="sheet"><h3>Nose half</h3><svg class="sheetsvg" id="svgNose" viewBox="0 0 850 1000"></svg></div>
+  <div class="sheet"><h3>Body half</h3><svg class="sheetsvg" id="svgBody" viewBox="0 0 850 1000"></svg></div>
+</div>
+
+<script>
+/* ---------- panel geometry (matches app.html trace) ---------- */
+const PIECES = {
+  D:{face:'green',half:'nose',twin:'C',pts:[[300,250],[412,256],[412,366],[256,360]]},
+  C:{face:'green',half:'nose',twin:'D',pts:[[440,256],[552,250],[596,360],[440,366]]},
+  E:{face:'green',half:'nose',twin:'B',pts:[[108,300],[250,300],[108,442]]},
+  F:{face:'green',half:'nose',twin:'A',pts:[[114,456],[214,456],[114,526]]},
+  B:{face:'green',half:'nose',twin:'E',pts:[[600,300],[742,300],[742,442]]},
+  A:{face:'green',half:'nose',twin:'F',pts:[[636,456],[736,456],[736,526]]},
+  K:{face:'blue', half:'nose',twin:'P',pts:[[55,650],[112,650],[112,952],[55,952]]},
+  L:{face:'blue', half:'nose',twin:'O',pts:[[132,645],[362,645],[362,956],[132,956]]},
+  M:{face:'blue', half:'nose',twin:'N',pts:[[384,656],[412,656],[420,956],[388,956]]},
+  N:{face:'blue', half:'nose',twin:'M',pts:[[440,656],[468,656],[464,956],[430,956]]},
+  O:{face:'blue', half:'nose',twin:'L',pts:[[490,645],[720,645],[720,956],[490,956]]},
+  P:{face:'blue', half:'nose',twin:'K',pts:[[742,650],[798,650],[798,952],[742,952]]},
+  G:{face:'green',half:'body',twin:'J',pts:[[45,250],[92,250],[92,900],[45,900]]},
+  H:{face:'green',half:'body',twin:'I',pts:[[112,210],[400,210],[400,900],[112,900]]},
+  I:{face:'green',half:'body',twin:'H',pts:[[450,210],[738,210],[738,900],[450,900]]},
+  J:{face:'green',half:'body',twin:'G',pts:[[758,250],[805,250],[805,900],[758,900]]},
+};
+const GUIDES = {
+  nose:[[[425,40],[170,360]],[[425,40],[680,360]],[[60,600],[795,600]]],
+  body:[[[425,30],[150,330]],[[425,30],[700,330]],[[425,30],[425,900]]],
+};
+const PAIRS = [["A","F"],["B","E"],["C","D"],["G","J"],["H","I"],["K","P"],["L","O"],["M","N"]];
+
+/* ---------- palettes per face ---------- */
+// each entry: [light base, mid, saturated accent]
+const GREEN = [
+  ['#e3f6ee','#8fdcc1','#16b582'],
+  ['#dff3ea','#7fd3b6','#0e9c6e'],
+  ['#e8f7e6','#9fd99a','#3aa35a'],
+  ['#e1f5ec','#84d8bd','#12a87a'],
+  ['#ecf7e4','#b7dd8f','#5aa83a'],
+];
+const BLUE = [
+  ['#e1ebfc','#9bb8f1','#2f6bdc'],
+  ['#dfe7fb','#8fa9ee','#1c4aa8'],
+  ['#e6e6fb','#a9a3ec','#5a4ad0'],
+  ['#def0fb','#8cc4ee','#1f87cc'],
+  ['#e9e3fb','#bca0ec','#7a3ad0'],
+];
+
+/* ---------- pattern generators (return inner SVG markup of a <pattern>) ---------- */
+const PATTERNS = {
+  stripes:(b,m,a)=>`<rect width="22" height="22" fill="${b}"/><path d="M-4,4 L4,-4 M0,22 L22,0 M18,26 L26,18" stroke="${a}" stroke-width="7"/>`,
+  dots:(b,m,a)=>`<rect width="30" height="30" fill="${b}"/><circle cx="8" cy="8" r="5" fill="${a}"/><circle cx="23" cy="23" r="5" fill="${m}"/>`,
+  chevron:(b,m,a)=>`<rect width="40" height="22" fill="${b}"/><path d="M0,18 L20,4 L40,18 M0,28 L20,14 L40,28 M0,8 L20,-6 L40,8" fill="none" stroke="${a}" stroke-width="5"/>`,
+  triangles:(b,m,a)=>`<rect width="40" height="40" fill="${b}"/><path d="M0,0 L20,0 L0,20 Z" fill="${a}"/><path d="M40,40 L20,40 L40,20 Z" fill="${m}"/><path d="M20,0 L40,0 L40,20 Z" fill="${m}"/><path d="M0,20 L0,40 L20,40 Z" fill="${a}"/>`,
+  scales:(b,m,a)=>`<rect width="36" height="22" fill="${b}"/><path d="M-18,22 a18,18 0 0,0 36,0 a18,18 0 0,0 36,0" fill="none" stroke="${a}" stroke-width="4"/><path d="M0,11 a18,18 0 0,0 36,0" fill="none" stroke="${m}" stroke-width="4"/>`,
+  waves:(b,m,a)=>`<rect width="40" height="24" fill="${b}"/><path d="M0,12 q10,-10 20,0 t20,0" fill="none" stroke="${a}" stroke-width="5"/><path d="M0,20 q10,-10 20,0 t20,0" fill="none" stroke="${m}" stroke-width="3"/>`,
+  arcs:(b,m,a)=>`<rect width="44" height="44" fill="${b}"/><circle cx="22" cy="22" r="20" fill="none" stroke="${a}" stroke-width="4"/><circle cx="22" cy="22" r="12" fill="none" stroke="${m}" stroke-width="4"/><circle cx="22" cy="22" r="4" fill="${a}"/>`,
+  herringbone:(b,m,a)=>`<rect width="32" height="32" fill="${b}"/><path d="M0,16 L16,0 L16,8 L8,16 Z M16,32 L32,16 L32,24 L24,32 Z" fill="${a}"/><path d="M16,16 L32,0 L32,8 L24,16 Z M0,32 L16,16 L16,24 L8,32 Z" fill="${m}"/>`,
+  grid:(b,m,a)=>`<rect width="26" height="26" fill="${b}"/><path d="M0,0 H26 M0,0 V26" stroke="${a}" stroke-width="3"/><circle cx="0" cy="0" r="3" fill="${m}"/>`,
+  diamonds:(b,m,a)=>`<rect width="32" height="32" fill="${b}"/><path d="M16,2 L30,16 L16,30 L2,16 Z" fill="none" stroke="${a}" stroke-width="4"/><circle cx="16" cy="16" r="3" fill="${m}"/>`,
+};
+const PATTERN_NAMES = Object.keys(PATTERNS);
+
+const NS='http://www.w3.org/2000/svg';
+const centroid = p => {let x=0,y=0;p.forEach(q=>{x+=q[0];y+=q[1]});return [x/p.length,y/p.length];};
+let rng = Math.random;
+function seeded(s){ return ()=>{ s=(s*1664525+1013904223)%4294967296; return s/4294967296; }; }
+
+let assignment = {}; // pieceId -> {type, palette[3], mirror}
+
+function buildAssignment(seed){
+  rng = seeded(seed);
+  const types = PATTERN_NAMES.slice().sort(()=>rng()-0.5);
+  let gi=0, bi=0, ti=0;
+  assignment = {};
+  for(const [p,q] of PAIRS){
+    const type = types[ti++ % types.length];
+    const isGreen = PIECES[p].face==='green';
+    const pal = isGreen ? GREEN[gi++ % GREEN.length] : BLUE[bi++ % BLUE.length];
+    // p on one side, q mirrored on the other
+    const px = centroid(PIECES[p].pts)[0], qx = centroid(PIECES[q].pts)[0];
+    assignment[p] = {type, pal, mirror: px>425};
+    assignment[q] = {type, pal, mirror: qx>425};
+  }
+}
+
+function patternDefFor(id){
+  const a=assignment[id]; const inner=PATTERNS[a.type](...a.pal);
+  const t = a.mirror ? ' patternTransform="scale(-1,1)"' : '';
+  return `<pattern id="pat_${id}" patternUnits="userSpaceOnUse" width="48" height="48"${t}>${inner}</pattern>`;
+}
+
+function draw(half){
+  const svg=document.getElementById(half==='nose'?'svgNose':'svgBody');
+  const ids = Object.keys(PIECES).filter(id=>PIECES[id].half===half);
+  let defs='', body='';
+  for(const id of ids) defs += patternDefFor(id);
+  // guides
+  (GUIDES[half]||[]).forEach(([p,q])=>{
+    body += `<line class="guide" x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}"/>`;
+  });
+  for(const id of ids){
+    const d=PIECES[id], pts=d.pts.map(p=>p.join(',')).join(' ');
+    body += `<polygon points="${pts}" fill="url(#pat_${id})" class="edge"/>`;
+    const c=centroid(d.pts);
+    body += `<text class="lbl" x="${c[0]}" y="${c[1]}">${id}</text>`;
+  }
+  svg.innerHTML = `<defs>${defs}</defs>${body}`;
+}
+
+function render(){ draw('nose'); draw('body'); }
+function shuffle(){ buildAssignment(Math.floor(Math.random()*1e9)); render(); }
+
+buildAssignment(20260627);
+render();
+window.shuffle = shuffle;
+</script>
+</body>
+</html>

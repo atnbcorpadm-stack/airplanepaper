@@ -1,0 +1,16 @@
+{
+  "title": "Brazilian flag",
+  "auto_mirror": true,
+  "show_letters": false,
+  "quadrants": {
+    "C": { "type": "solid", "color": "#009c3b" },
+    "D": { "type": "solid", "color": "#009c3b" },
+    "B": { "type": "solid", "color": "#009c3b" },
+    "A": { "type": "solid", "color": "#ffdf00" },
+    "L": { "type": "gradient", "colors": ["#009c3b", "#ffdf00"], "angle": 90 },
+    "K": { "type": "solid", "color": "#ffdf00" },
+    "M": { "type": "solid", "color": "#002776" },
+    "H": { "type": "pattern", "pattern": "dots", "colors": ["#002776", "#3b5bbf", "#ffffff"] },
+    "G": { "type": "solid", "color": "#ffdf00" }
+  }
+}

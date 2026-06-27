@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Paper Airplane — 3D Fold Mock</title>
+<style>
+  :root{
+    --green:#16b582; --green-soft:#7fd9bf;
+    --blue:#2f6bdc;  --blue-soft:#8fb1f0;
+    --ink:#1b1f24; --muted:#6b7480; --line:#e3e7ec; --bg:#0e1116; --panel:#161b22;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif;color:#e7ecf2;background:var(--bg);overflow:hidden}
+  #scene{position:fixed;inset:0}
+  header{position:fixed;top:0;left:0;right:0;padding:12px 18px;background:linear-gradient(#0e1116ee,#0e111600);pointer-events:none;z-index:5}
+  h1{margin:0;font-size:17px}
+  header p{margin:3px 0 0;color:#9aa4b1;font-size:12.5px;max-width:640px}
+  .hud{position:fixed;top:64px;right:14px;width:280px;background:var(--panel);border:1px solid #232a33;border-radius:12px;padding:14px 14px 16px;z-index:6;box-shadow:0 8px 30px #0008}
+  .hud h2{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8b95a3;margin:0 0 8px}
+  .info{background:#0e1116;border:1px solid #232a33;border-radius:8px;padding:10px 12px;min-height:58px;font-size:13px;margin-bottom:14px}
+  .info b{font-size:15px;color:#fff}
+  .info .tag{display:inline-block;font-size:11px;color:#0c2018;padding:1px 7px;border-radius:20px;font-weight:700;margin-right:5px}
+  .legend{display:flex;gap:14px;font-size:12px;color:#9aa4b1;margin-bottom:12px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .sw{width:13px;height:13px;border-radius:3px;display:inline-block}
+  .btns{display:flex;gap:8px;flex-wrap:wrap}
+  button{font:inherit;font-size:13px;border:1px solid #2b333d;background:#1c232c;color:#dfe6ee;border-radius:8px;padding:7px 11px;cursor:pointer}
+  button:hover{background:#243040;border-color:#3a4b5e}
+  button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+  .pieces{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+  .chip{width:26px;height:26px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;color:#0c2018;cursor:pointer;border:2px solid transparent;user-select:none}
+  .chip.green{background:var(--green-soft)} .chip.blue{background:var(--blue-soft)}
+  .chip.sel{border-color:#fff;box-shadow:0 0 0 2px #fff4}
+  .foot{position:fixed;bottom:10px;left:14px;font-size:11.5px;color:#717c8a;z-index:6}
+  .foot b{color:#9aa4b1}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+
+<header>
+  <h1>Paper Airplane — 3D Fold Mock <span style="color:#6b7480;font-weight:400;font-size:13px">v0</span></h1>
+  <p>A reconstruction of the folded dart, with all 16 lettered panels placed on the surface they land on.
+     Drag to orbit · scroll to zoom · click a panel (or chip) to highlight it and its mirror twin.</p>
+</header>
+
+<div class="hud">
+  <h2>Selected panel</h2>
+  <div class="info" id="info">Nothing selected — click a panel or a letter below.</div>
+
+  <div class="legend">
+    <span><i class="sw" style="background:var(--green-soft)"></i> green face</span>
+    <span><i class="sw" style="background:var(--blue-soft)"></i> blue face</span>
+  </div>
+
+  <h2>View</h2>
+  <div class="btns">
+    <button id="bLabels" class="on" onclick="toggleLabels()">Labels</button>
+    <button onclick="setView('top')">Top</button>
+    <button onclick="setView('belly')">Belly</button>
+    <button onclick="setView('iso')">Iso</button>
+    <button id="bSpin" onclick="toggleSpin()">Spin</button>
+  </div>
+
+  <h2 style="margin-top:14px">All panels</h2>
+  <div class="pieces" id="chips"></div>
+</div>
+
+<div class="foot"><b>Mock, not measured.</b> Panel placement is inferred from the fold photos + quadrant-map.json — corrections welcome.</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script>
+/* ============================================================
+   Paper-airplane (classic dart) — folded geometry mock.
+   Each PANEL is a flat polygon in 3D, tagged with its letter,
+   face colour (green/blue), role and mirror twin. Data-driven
+   so placement can be refined as the fold map firms up.
+   ============================================================ */
+
+const FACE = { green:0x16b582, blue:0x2f6bdc };
+const ROLE = {
+  A:'wingtip triangle (small)', F:'wingtip triangle (small)',
+  B:'wingtip triangle',         E:'wingtip triangle',
+  C:'nose-top flap',            D:'nose-top flap',
+  G:'side strip (thin)',        J:'side strip (thin)',
+  H:'belly panel',              I:'belly panel',
+  K:'wing outer strip',         P:'wing outer strip',
+  L:'wing main panel',          O:'wing main panel',
+  M:'center strip (thin)',      N:'center strip (thin)',
+};
+const TWIN = {A:'F',F:'A',B:'E',E:'B',C:'D',D:'C',G:'J',J:'G',H:'I',I:'H',K:'P',P:'K',L:'O',O:'L',M:'N',N:'M'};
+const GREEN = new Set(['A','B','C','D','E','F','G','H','I','J']);
+
+/* ---- dart dimensions ---- */
+const NOSE=2.3, TAIL=-2.0, H=0.52;      // nose z, tail z, dihedral height at tip
+const SPAN=2.0;                          // half wingspan
+// spanwise cut lines (x) splitting each wing into center / main / outer strips
+const CUTS=[0.16, 1.32, SPAN];
+
+// point on the wing top surface at spanwise x (leading & trailing z)
+const lead = x => [x, H*x/SPAN, NOSE-(NOSE-TAIL)*(x/SPAN)*0.62];  // swept leading edge
+const trail= x => [x, H*x/SPAN, TAIL];
+
+// build a top wing strip (right wing, +x) between two cuts -> ring of 4 pts
+function strip(x1,x2){
+  return [ lead(x1), lead(x2), trail(x2), trail(x1) ];
+}
+const mirrorX = pts => pts.map(p=>[-p[0],p[1],p[2]]).reverse();
+
+/* ---- panel polygons ---- */
+const PANELS = {};
+function P(id, pts){ PANELS[id] = { id, pts, face: GREEN.has(id)?'green':'blue', role:ROLE[id], twin:TWIN[id] }; }
+
+// TOP of wings (blue): center N, main O, outer P on right; mirror M,L,K on left
+P('N', strip(0,        CUTS[0]));
+P('O', strip(CUTS[0],  CUTS[1]));
+P('P', strip(CUTS[1],  CUTS[2]));
+P('M', mirrorX(strip(0,       CUTS[0])));
+P('L', mirrorX(strip(CUTS[0], CUTS[1])));
+P('K', mirrorX(strip(CUTS[1], CUTS[2])));
+
+// KEEL / belly (green): vertical fin under the spine, split into belly panel + side strip
+const KX=0.014, KEEL=-0.46, STRIP=-0.62, KF=2.0, KB=-1.92;
+P('I', [[KX,0,KF],[KX,0,KB],[KX,KEEL,KB],[KX,KEEL,KF]]);          // right belly
+P('J', [[KX,KEEL,KF],[KX,KEEL,KB],[KX,STRIP,KB],[KX,STRIP,KF]]);  // right side strip
+P('H', mirrorX([[KX,0,KF],[KX,0,KB],[KX,KEEL,KB],[KX,KEEL,KF]])); // left belly
+P('G', mirrorX([[KX,KEEL,KF],[KX,KEEL,KB],[KX,STRIP,KB],[KX,STRIP,KF]]));
+
+// NOSE folds (green) — clustered triangles near the nose underside
+P('C', [[0.02,0.01,NOSE],[0.55,0.16,NOSE-0.95],[0.05,0.02,NOSE-1.0]]);   // right nose flap
+P('B', [[0.55,0.16,NOSE-0.95],[1.05,0.28,NOSE-1.55],[0.5,0.16,NOSE-1.6]]);// right wingtip
+P('A', [[1.05,0.28,NOSE-1.55],[1.42,0.37,NOSE-1.95],[1.0,0.27,NOSE-2.0]]);// right small tip
+P('D', mirrorX([[0.02,0.01,NOSE],[0.55,0.16,NOSE-0.95],[0.05,0.02,NOSE-1.0]]));
+P('E', mirrorX([[0.55,0.16,NOSE-0.95],[1.05,0.28,NOSE-1.55],[0.5,0.16,NOSE-1.6]]));
+P('F', mirrorX([[1.05,0.28,NOSE-1.55],[1.42,0.37,NOSE-1.95],[1.0,0.27,NOSE-2.0]]));
+
+/* ============================================================
+   THREE.js scene
+   ============================================================ */
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0e1116);
+const W=()=>innerWidth, He=()=>innerHeight;
+const camera = new THREE.PerspectiveCamera(45, W()/He(), 0.1, 100);
+camera.position.set(3.4, 2.6, 4.4);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(W(),He());
+document.getElementById('scene').appendChild(renderer.domElement);
+
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping=true; controls.dampingFactor=0.08; controls.target.set(0,0,0);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x394150,0.9));
+const key=new THREE.DirectionalLight(0xffffff,0.85); key.position.set(4,7,5); scene.add(key);
+const fill=new THREE.DirectionalLight(0xbcd2ff,0.35); fill.position.set(-5,-2,-3); scene.add(fill);
+
+// subtle grid
+const grid=new THREE.GridHelper(16,16,0x2a3340,0x1b212a); grid.position.y=-1.1; scene.add(grid);
+
+/* ---- helpers ---- */
+function tri3(p){ return new THREE.Vector3(p[0],p[1],p[2]); }
+function normalOf(pts){
+  const a=tri3(pts[0]),b=tri3(pts[1]),c=tri3(pts[2]);
+  return new THREE.Vector3().subVectors(b,a).cross(new THREE.Vector3().subVectors(c,a)).normalize();
+}
+function centroid(pts){
+  const c=[0,0,0]; pts.forEach(p=>{c[0]+=p[0];c[1]+=p[1];c[2]+=p[2];});
+  return c.map(v=>v/pts.length);
+}
+function labelSprite(letter){
+  const s=128, cv=document.createElement('canvas'); cv.width=cv.height=s;
+  const g=cv.getContext('2d');
+  g.fillStyle='rgba(8,14,20,.78)'; g.beginPath(); g.arc(s/2,s/2,s*0.42,0,7); g.fill();
+  g.strokeStyle='#fff'; g.lineWidth=5; g.stroke();
+  g.fillStyle='#fff'; g.font='bold 74px system-ui'; g.textAlign='center'; g.textBaseline='middle';
+  g.fillText(letter, s/2, s/2+4);
+  const tex=new THREE.CanvasTexture(cv); tex.anisotropy=4;
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:true}));
+  sp.scale.set(0.32,0.32,0.32);
+  return sp;
+}
+
+/* ---- build meshes ---- */
+const planeGroup=new THREE.Group(); scene.add(planeGroup);
+const labelGroup=new THREE.Group(); scene.add(labelGroup);
+const meshById={}, labelById={};
+
+for(const id in PANELS){
+  const d=PANELS[id], pts=d.pts;
+  // geometry (fan triangulation)
+  const geo=new THREE.BufferGeometry();
+  const verts=[];
+  for(let i=1;i<pts.length-1;i++){ verts.push(...pts[0],...pts[i],...pts[i+1]); }
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(verts,3));
+  geo.computeVertexNormals();
+  const mat=new THREE.MeshStandardMaterial({
+    color:FACE[d.face], roughness:0.85, metalness:0.0,
+    side:THREE.DoubleSide, emissive:0x000000, flatShading:true
+  });
+  const mesh=new THREE.Mesh(geo,mat); mesh.userData.id=id;
+  planeGroup.add(mesh); meshById[id]=mesh;
+
+  // black traced outline
+  const ring=[...pts, pts[0]].map(tri3);
+  const eg=new THREE.BufferGeometry().setFromPoints(ring);
+  const line=new THREE.Line(eg, new THREE.LineBasicMaterial({color:0x10171f}));
+  planeGroup.add(line);
+
+  // label
+  const c=centroid(pts), n=normalOf(pts);
+  const sp=labelSprite(id);
+  sp.position.set(c[0]+n.x*0.06, c[1]+n.y*0.06+0.02, c[2]+n.z*0.06);
+  labelGroup.add(sp); labelById[id]=sp;
+}
+
+/* ============================================================
+   interaction
+   ============================================================ */
+const ray=new THREE.Raycaster(), mouse=new THREE.Vector2();
+let selected=null;
+
+function applyHighlight(){
+  for(const id in meshById){
+    const m=meshById[id], on = selected && (id===selected || TWIN[selected]===id);
+    m.material.emissive.setHex(on ? (id===selected?0xffffff:0x8899aa) : 0x000000);
+    m.material.emissiveIntensity = on ? (id===selected?0.45:0.3) : 0;
+  }
+  document.querySelectorAll('.chip').forEach(c=>{
+    c.classList.toggle('sel', selected && (c.dataset.id===selected || TWIN[selected]===c.dataset.id));
+  });
+}
+function select(id){
+  selected=id; const d=PANELS[id];
+  const tagcol = d.face==='green' ? '#7fd9bf' : '#8fb1f0';
+  document.getElementById('info').innerHTML =
+    `<b>Panel ${id}</b><br>`+
+    `<span class="tag" style="background:${tagcol}">${d.face} face</span>`+
+    `<span class="tag" style="background:#2a3340;color:#cdd6e0">twin ${d.twin}</span><br>`+
+    `<span style="color:#9aa4b1">${d.role}</span>`;
+  applyHighlight();
+}
+renderer.domElement.addEventListener('pointerdown', e=>{
+  mouse.x=(e.clientX/W())*2-1; mouse.y=-(e.clientY/He())*2+1;
+  ray.setFromCamera(mouse,camera);
+  const hits=ray.intersectObjects(Object.values(meshById));
+  if(hits.length) select(hits[0].object.userData.id);
+});
+
+// chips
+const chipBox=document.getElementById('chips');
+'ABCDEFGHIJKLMNOP'.split('').forEach(id=>{
+  const c=document.createElement('div');
+  c.className='chip '+PANELS[id].face; c.textContent=id; c.dataset.id=id;
+  c.onclick=()=>select(id); chipBox.appendChild(c);
+});
+
+/* ---- view controls ---- */
+let labelsOn=true, spin=false;
+function toggleLabels(){ labelsOn=!labelsOn; labelGroup.visible=labelsOn; document.getElementById('bLabels').classList.toggle('on',labelsOn); }
+function toggleSpin(){ spin=!spin; document.getElementById('bSpin').classList.toggle('on',spin); }
+function setView(v){
+  const tween={top:[0,6,0.01],belly:[0,-6,0.01],iso:[3.4,2.6,4.4]}[v];
+  camera.position.set(...tween); controls.target.set(0,0,0);
+}
+window.toggleLabels=toggleLabels; window.toggleSpin=toggleSpin; window.setView=setView;
+
+addEventListener('resize',()=>{ camera.aspect=W()/He(); camera.updateProjectionMatrix(); renderer.setSize(W(),He()); });
+
+(function loop(){
+  requestAnimationFrame(loop);
+  if(spin) planeGroup.rotation.y += 0.004, labelGroup.rotation.y += 0.004;
+  controls.update();
+  renderer.render(scene,camera);
+})();
+</script>
+</body>
+</html>
