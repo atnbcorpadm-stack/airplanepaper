@@ -1,0 +1,45 @@
+{
+  "version": "0.1-draft",
+  "title": "Paper Airplane Quadrant Map",
+  "source": {
+    "noseHalf": "img20260627_10143686.pdf",
+    "bodyHalf": "img20260627_10132060.pdf",
+    "note": "Two halves of one unfolded sheet. Hand-traced edges + fold lines. Coordinates below are APPROXIMATE / relative, pending a precise flat scan or confirmation."
+  },
+  "faces": {
+    "green": "Paper face A (one side of the sheet)",
+    "blue": "Paper face B (the other side of the sheet)"
+  },
+  "symmetry": {
+    "axis": "vertical centerline",
+    "type": "left-right mirror",
+    "mirrorPairs": [
+      ["A", "F"],
+      ["B", "E"],
+      ["C", "D"],
+      ["G", "J"],
+      ["H", "I"],
+      ["K", "P"],
+      ["L", "O"],
+      ["M", "N"]
+    ]
+  },
+  "quadrants": [
+    { "id": "A", "face": "green", "side": "right", "mirrorOf": "F", "half": "nose", "role": "wingtip-triangle-small", "relSize": "xs" },
+    { "id": "B", "face": "green", "side": "right", "mirrorOf": "E", "half": "nose", "role": "wingtip-triangle", "relSize": "s" },
+    { "id": "C", "face": "green", "side": "right", "mirrorOf": "D", "half": "nose", "role": "nose-top-flap", "relSize": "m" },
+    { "id": "D", "face": "green", "side": "left",  "mirrorOf": "C", "half": "nose", "role": "nose-top-flap", "relSize": "m" },
+    { "id": "E", "face": "green", "side": "left",  "mirrorOf": "B", "half": "nose", "role": "wingtip-triangle", "relSize": "s" },
+    { "id": "F", "face": "green", "side": "left",  "mirrorOf": "A", "half": "nose", "role": "wingtip-triangle-small", "relSize": "xs" },
+    { "id": "G", "face": "green", "side": "left",  "mirrorOf": "J", "half": "body", "role": "side-strip-thin", "relSize": "s" },
+    { "id": "H", "face": "green", "side": "left",  "mirrorOf": "I", "half": "body", "role": "belly-panel", "relSize": "l" },
+    { "id": "I", "face": "green", "side": "right", "mirrorOf": "H", "half": "body", "role": "belly-panel", "relSize": "l" },
+    { "id": "J", "face": "green", "side": "right", "mirrorOf": "G", "half": "body", "role": "side-strip-thin", "relSize": "s" },
+    { "id": "K", "face": "blue",  "side": "left",  "mirrorOf": "P", "half": "nose", "role": "wing-outer-strip", "relSize": "s" },
+    { "id": "L", "face": "blue",  "side": "left",  "mirrorOf": "O", "half": "nose", "role": "wing-main-panel", "relSize": "l" },
+    { "id": "M", "face": "blue",  "side": "left",  "mirrorOf": "N", "half": "nose", "role": "center-strip-thin", "relSize": "xs" },
+    { "id": "N", "face": "blue",  "side": "right", "mirrorOf": "M", "half": "nose", "role": "center-strip-thin", "relSize": "xs" },
+    { "id": "O", "face": "blue",  "side": "right", "mirrorOf": "L", "half": "nose", "role": "wing-main-panel", "relSize": "l" },
+    { "id": "P", "face": "blue",  "side": "right", "mirrorOf": "K", "half": "nose", "role": "wing-outer-strip", "relSize": "s" }
+  ]
+}

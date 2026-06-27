@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Paper Airplane Skin Machine — v0</title>
+<style>
+  :root{
+    --green:#16b582; --green-soft:#bdeede;
+    --blue:#2f6bdc;  --blue-soft:#c5d6f7;
+    --ink:#1b1f24; --muted:#6b7480; --line:#e3e7ec; --bg:#f6f8fa;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+  header{padding:18px 24px;border-bottom:1px solid var(--line);background:#fff}
+  h1{margin:0;font-size:19px}
+  header p{margin:4px 0 0;color:var(--muted);font-size:13px}
+  .wrap{display:grid;grid-template-columns:1fr 320px;gap:0;min-height:calc(100vh - 64px)}
+  .stage{padding:20px 24px;overflow:auto}
+  .panel{border-left:1px solid var(--line);background:#fff;padding:18px 18px 40px}
+  .sheets{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+  .sheet{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+  .sheet h3{margin:0 0 8px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+  svg{display:block;width:330px;height:auto;background:#fff;border-radius:6px}
+  polygon{stroke:#111;stroke-width:2;cursor:pointer;transition:fill .12s,opacity .12s}
+  polygon.green{fill:var(--green-soft)} polygon.blue{fill:var(--blue-soft)}
+  polygon.sel{stroke-width:4}
+  polygon.green.sel{fill:var(--green)} polygon.blue.sel{fill:var(--blue)}
+  text.lbl{font:bold 22px system-ui;fill:#0d2030;pointer-events:none;text-anchor:middle;dominant-baseline:middle}
+  .guide{stroke:#c9ccd1;stroke-width:1;stroke-dasharray:5 5;fill:none}
+  h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+  .pairs{display:flex;flex-direction:column;gap:6px;margin:0 0 22px}
+  .pair{display:flex;align-items:center;gap:8px;font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+  .pair:hover{background:var(--bg)}
+  .chip{display:inline-flex;width:22px;height:22px;border-radius:5px;align-items:center;justify-content:center;font-weight:700;font-size:12px;color:#08221a}
+  .chip.green{background:var(--green-soft)} .chip.blue{background:var(--blue-soft)}
+  .role{color:var(--muted);margin-left:auto;font-size:12px}
+  .info{font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:18px;min-height:54px}
+  .info b{font-size:15px}
+  button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 12px;cursor:pointer}
+  button:hover{background:var(--bg)}
+  .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .todo{margin-top:24px;padding:12px;border:1px dashed var(--blue);border-radius:8px;background:#f3f7ff;font-size:13px}
+  .todo b{color:var(--blue)}
+  .legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-bottom:14px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .sw{width:14px;height:14px;border-radius:3px;border:1px solid #1114}
+</style>
+</head>
+<body>
+<header>
+  <h1>Paper Airplane Skin Machine <span style="color:var(--muted);font-weight:400">— v0 scaffold</span></h1>
+  <p>Click any piece to inspect it. This is my reading of your traced sheet — correct me where it's wrong, then we add the fold map from your photo.</p>
+</header>
+
+<div class="wrap">
+  <div class="stage">
+    <div class="legend">
+      <span><i class="sw" style="background:var(--green-soft)"></i> green face (side A)</span>
+      <span><i class="sw" style="background:var(--blue-soft)"></i> blue face (side B)</span>
+      <span><i class="sw" style="background:#fff"></i> click to select · twin highlights too</span>
+    </div>
+    <div class="sheets">
+      <div class="sheet">
+        <h3>Nose half</h3>
+        <svg id="svgNose" viewBox="0 0 850 1000" aria-label="nose half"></svg>
+        <div class="btnrow"><button onclick="exportHalf('nose')">⤓ Export nose half PNG</button></div>
+      </div>
+      <div class="sheet">
+        <h3>Body half</h3>
+        <svg id="svgBody" viewBox="0 0 850 1000" aria-label="body half"></svg>
+        <div class="btnrow"><button onclick="exportHalf('body')">⤓ Export body half PNG</button></div>
+      </div>
+    </div>
+  </div>
+
+  <aside class="panel">
+    <h2>Selected piece</h2>
+    <div class="info" id="info">Nothing selected — click a piece.</div>
+
+    <h2>Mirror pairs</h2>
+    <div class="pairs" id="pairs"></div>
+
+    <div class="todo">
+      <b>Next step → the fold map.</b><br>
+      Send a photo of the <i>finished, folded</i> plane (a few angles, labels visible if you can).
+      That tells the machine where each piece lands on the real plane and how it's rotated —
+      which is what lets a picture flow across the fold lines without breaking.
+      Once we have it, the “bake a target image → 2 print sheets” step goes here.
+    </div>
+  </aside>
+</div>
+
+<script>
+/* ---- Quadrant data (schematic; edit freely). Mirrors the traced scans. ---- */
+const PIECES = {
+  // NOSE HALF
+  D:{face:'green',half:'nose',role:'nose flap',twin:'C',pts:[[300,250],[412,256],[412,366],[256,360]]},
+  C:{face:'green',half:'nose',role:'nose flap',twin:'D',pts:[[440,256],[552,250],[596,360],[440,366]]},
+  E:{face:'green',half:'nose',role:'wingtip',  twin:'B',pts:[[108,300],[250,300],[108,442]]},
+  F:{face:'green',half:'nose',role:'wingtip (sm)',twin:'A',pts:[[114,456],[214,456],[114,526]]},
+  B:{face:'green',half:'nose',role:'wingtip',  twin:'E',pts:[[600,300],[742,300],[742,442]]},
+  A:{face:'green',half:'nose',role:'wingtip (sm)',twin:'F',pts:[[636,456],[736,456],[736,526]]},
+  K:{face:'blue', half:'nose',role:'wing strip',twin:'P',pts:[[55,650],[112,650],[112,952],[55,952]]},
+  L:{face:'blue', half:'nose',role:'wing panel',twin:'O',pts:[[132,645],[362,645],[362,956],[132,956]]},
+  M:{face:'blue', half:'nose',role:'center strip',twin:'N',pts:[[384,656],[412,656],[420,956],[388,956]]},
+  N:{face:'blue', half:'nose',role:'center strip',twin:'M',pts:[[440,656],[468,656],[464,956],[430,956]]},
+  O:{face:'blue', half:'nose',role:'wing panel',twin:'L',pts:[[490,645],[720,645],[720,956],[490,956]]},
+  P:{face:'blue', half:'nose',role:'wing strip',twin:'K',pts:[[742,650],[798,650],[798,952],[742,952]]},
+  // BODY HALF
+  G:{face:'green',half:'body',role:'side strip',twin:'J',pts:[[45,250],[92,250],[92,900],[45,900]]},
+  H:{face:'green',half:'body',role:'belly panel',twin:'I',pts:[[112,210],[400,210],[400,900],[112,900]]},
+  I:{face:'green',half:'body',role:'belly panel',twin:'H',pts:[[450,210],[738,210],[738,900],[450,900]]},
+  J:{face:'green',half:'body',role:'side strip',twin:'G',pts:[[758,250],[805,250],[805,900],[758,900]]},
+};
+const GUIDES = {
+  nose:[[[425,40],[170,360]],[[425,40],[680,360]],[[60,600],[795,600]]],
+  body:[[[425,30],[150,330]],[[425,30],[700,330]],[[425,30],[425,900]]],
+};
+
+const centroid = p => {let x=0,y=0;p.forEach(q=>{x+=q[0];y+=q[1]});return [x/p.length,y/p.length];};
+let selected=null;
+
+function draw(half){
+  const svg=document.getElementById(half==='nose'?'svgNose':'svgBody');
+  svg.innerHTML='';
+  const NS='http://www.w3.org/2000/svg';
+  (GUIDES[half]||[]).forEach(([a,b])=>{
+    const l=document.createElementNS(NS,'line');
+    l.setAttribute('x1',a[0]);l.setAttribute('y1',a[1]);l.setAttribute('x2',b[0]);l.setAttribute('y2',b[1]);
+    l.setAttribute('class','guide');svg.appendChild(l);
+  });
+  for(const [id,d] of Object.entries(PIECES)){
+    if(d.half!==half) continue;
+    const poly=document.createElementNS(NS,'polygon');
+    poly.setAttribute('points',d.pts.map(p=>p.join(',')).join(' '));
+    poly.setAttribute('class',d.face+(selected&&(selected===id||PIECES[selected].twin===id)?' sel':''));
+    poly.dataset.id=id;
+    poly.onclick=()=>select(id);
+    svg.appendChild(poly);
+    const c=centroid(d.pts);
+    const t=document.createElementNS(NS,'text');
+    t.setAttribute('x',c[0]);t.setAttribute('y',c[1]);t.setAttribute('class','lbl');t.textContent=id;
+    svg.appendChild(t);
+  }
+}
+function select(id){
+  selected=id;
+  const d=PIECES[id];
+  document.getElementById('info').innerHTML=
+    `<b>Piece ${id}</b> &nbsp;·&nbsp; ${d.face} face &nbsp;·&nbsp; ${d.half} half<br>`+
+    `role: ${d.role}<br>mirror twin: <b>${d.twin}</b>`;
+  draw('nose');draw('body');
+}
+function buildPairs(){
+  const seen=new Set(),box=document.getElementById('pairs');
+  for(const [id,d] of Object.entries(PIECES)){
+    if(seen.has(id)||seen.has(d.twin))continue;
+    seen.add(id);seen.add(d.twin);
+    const row=document.createElement('div');row.className='pair';
+    row.innerHTML=`<span class="chip ${d.face}">${id}</span>↔<span class="chip ${d.face}">${d.twin}</span>`+
+                  `<span class="role">${d.role}</span>`;
+    row.onclick=()=>select(id);
+    box.appendChild(row);
+  }
+}
+function exportHalf(half){
+  const svg=document.getElementById(half==='nose'?'svgNose':'svgBody');
+  const xml=new XMLSerializer().serializeToString(svg);
+  const img=new Image();
+  const scale=2.4;
+  img.onload=()=>{
+    const c=document.createElement('canvas');
+    c.width=850*scale;c.height=1000*scale;
+    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+    g.drawImage(img,0,0,c.width,c.height);
+    const a=document.createElement('a');
+    a.download='airplane-'+half+'-half.png';a.href=c.toDataURL('image/png');a.click();
+  };
+  img.src='data:image/svg+xml;base64,'+btoa(unescape(encodeURIComponent(xml)));
+}
+buildPairs();draw('nose');draw('body');
+</script>
+</body>
+</html>
